@@ -114,3 +114,7 @@ None yet. Add setup, run, test, and eval commands here as they are created.
 ## Decisions log
 
 - 2026-12-08: Repo created. No stack chosen yet.
+- 2026-12-08: The engine is dataset-agnostic: it takes any database plus a table/column
+  descriptions file, with nothing dataset-specific in the pipeline code. It is built and
+  evaluated on one chosen dataset (known answers, hand-written descriptions, real joins).
+  Stretch: "upload your own CSV", with LLM-drafted descriptions that the user reviews.
