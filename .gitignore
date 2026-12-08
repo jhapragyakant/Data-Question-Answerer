@@ -1,0 +1,38 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Node (in case a JS front end is added)
+node_modules/
+
+# Data and databases (keep large raw files out of git)
+data/raw/
+*.db
+*.sqlite
+*.sqlite3
+*.duckdb
+
+# Streamlit local secrets
+.streamlit/secrets.toml
+
+# Eval run outputs
+evals/runs/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

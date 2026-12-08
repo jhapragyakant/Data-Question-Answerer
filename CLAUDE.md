@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+Guidance for Claude (and any collaborator) working in this repository.
+
+## What this project is
+
+**Data Question Answerer** is Project 02 of the CampusX *100 Days of AI Engineering* course.
+It lets someone ask plain-language questions about a real dataset and get a trustworthy answer,
+using text-to-SQL: an LLM turns the question into a SQL query, the query runs read-only against
+a database, and the app shows the query, the result, and a plain-language explanation of the figures.
+
+It builds on the course modules on LLM APIs / LangChain, prompt engineering, and RAG
+(text-to-SQL is treated as retrieval over structured data).
+
+## Status
+
+Nothing is built yet. The repo holds only this file and `.gitignore`.
+No stack has been chosen. Anything below marked **(guess)** is a starting suggestion to
+discuss, not a decision. When a decision is made, replace the guess and record it under
+"Decisions log".
+
+## How we work together
+
+Pragya and Claude are building this together, step by step. Follow these rules:
+
+- **Propose before building.** For any new module, dependency, or design choice, explain the
+  options briefly, recommend one, and wait for agreement before writing a lot of code.
+- **Small steps.** Make one focused change at a time, run it, and show the result before moving on.
+- **Explain as you go.** This is a learning project. When introducing a concept (prompt
+  structure, SQL guardrails, eval harness), say why, in a sentence or two.
+- **Keep the eval honest.** Never tune prompts against the test set's answers in a way that
+  leaks them. Record baseline numbers before changing anything.
+- **Secrets stay out of git.** API keys live in `.env` (gitignored). Provide `.env.example`
+  with placeholder names only.
+- **Update this file** when the stack, layout, commands, or decisions change.
+
+## Requirements (from the project spec)
+
+Core:
+
+1. Answer plain-language questions over a real dataset (suggested source: data.gov.in).
+2. Load the data into a database, with plain-language descriptions of every table and column
+   (these descriptions are fed to the LLM as schema context).
+3. Generate SQL from the question and execute it **read-only**.
+4. Show the generated query, the result, and a plain-language explanation of the figures.
+5. Retry on failure (SQL error, empty/invalid result) with a **bounded** number of attempts.
+6. Say clearly when the data cannot answer the question, instead of guessing.
+7. **Block writes**: no INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, ATTACH, PRAGMA writes, etc.
+8. **Cap returned rows** (e.g. a LIMIT enforced by the app, not just requested in the prompt).
+
+Stretch:
+
+- Charts for suitable results.
+- Mixing database answers with related documents (RAG over text alongside SQL).
+
+**Done when:** accurate on **30+ known-answer questions** covering joins, totals/aggregations,
+and filters.
+
+## Course-wide deliverables (apply to every project)
+
+- Build a simple **baseline first**, then improve.
+- A **test set of 30+ cases**, scored before and after each improvement.
+- **10+ blocked attacks** (prompt injection, write attempts, data exfiltration, oversized
+  results) that the app demonstrably refuses.
+- A **live link** (deployed app).
+- **Cost and latency per request**, measured and shown.
+- A **README** explaining the project, setup, results, and limitations.
+- A **2-3 minute demo video**.
+
+## Safety design (planned)
+
+Defence in layers, so no single check is trusted alone:
+
+- Read-only database connection / read-only user (e.g. SQLite opened with `mode=ro`, or a
+  Postgres role with only SELECT). **(guess, depends on DB choice)**
+- SQL parsed and validated before execution: single statement, SELECT/WITH only, allowed
+  tables only. **(guess: `sqlglot` for parsing)**
+- App-enforced row cap and query timeout.
+- User question treated as data in the prompt, never as instructions.
+
+## Proposed stack (all guesses, to be decided together)
+
+- Language: Python 3.11+ **(guess)**
+- Database: SQLite to start, Postgres/DuckDB if needed **(guess)**
+- LLM access: provider SDK directly, or LangChain to match the course **(guess)**
+- SQL validation: `sqlglot` **(guess)**
+- UI: Streamlit for a quick live demo **(guess)**
+- Charts: Streamlit native charts or Plotly **(guess)**
+- Eval: a plain Python script over a YAML/JSON file of question, expected SQL/answer pairs **(guess)**
+- Deployment: Streamlit Community Cloud or Hugging Face Spaces **(guess)**
+
+## Proposed layout (guess)
+
+```
+data/            raw downloads (large files gitignored) and a small sample
+db/              build script and schema descriptions (table/column docs)
+app/             core pipeline: prompt, SQL generation, validation, execution, explanation
+ui/              Streamlit front end
+evals/           known-answer test set, attack set, runner, results history
+README.md
+.env.example
+```
+
+## Dataset
+
+Not chosen yet. Criteria: from data.gov.in (or similar real public source), at least two
+related tables so joins are meaningful, numeric columns for totals, and categorical columns
+for filters. Record the source URL, licence, and download date here once picked.
+
+## Commands
+
+None yet. Add setup, run, test, and eval commands here as they are created.
+
+## Decisions log
+
+- 2026-12-08: Repo created. No stack chosen yet.
