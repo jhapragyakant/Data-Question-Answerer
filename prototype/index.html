@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Question Answerer, prototype</title>
+  <meta name="description" content="Ask a plain-English question about your tables and get the answer, the result and the SQL behind it.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="wordmark" href="#start" aria-label="Data Question Answerer, start"><span class="wordmark__mark" aria-hidden="true">dq</span>Data Question Answerer</a>
+      <nav class="nav" aria-label="Views">
+        <a href="#data" data-nav="data">Your data</a>
+        <a href="#ask" data-nav="ask">Ask</a>
+      </nav>
+      <div class="topbar__end">
+        <span class="topbar__label" id="mode-label">Explain answers for</span>
+        <fieldset class="seg" aria-labelledby="mode-label">
+          <legend>Explain answers for</legend>
+          <input type="radio" name="mode-top" id="mode-top-plain" value="plain" checked><label for="mode-top-plain">Everyone</label>
+          <input type="radio" name="mode-top" id="mode-top-tech" value="tech"><label for="mode-top-tech">Technical</label>
+        </fieldset>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Start -->
+    <section class="container view" id="view-start" data-view="start" aria-labelledby="start-title">
+      <div class="start">
+        <div>
+          <h1 id="start-title">Ask your data. <span class="hl">Check the answer.</span></h1>
+          <p class="start__lead">Plain-English questions about your CSV files. Every answer comes with the rows, the query and the checks behind it.</p>
+        </div>
+        <div class="steps sheet start__panel">
+          <fieldset class="step">
+            <legend>Are you a technical person?</legend>
+            <p class="step__note">This only changes how answers are explained. The figures stay the same, and you can switch at any time.</p>
+            <div class="choices">
+              <div class="choice">
+                <input type="radio" name="mode-start" id="mode-start-plain" value="plain" checked>
+                <label for="mode-start-plain"><strong>No, keep it plain</strong><span>Short explanations, no jargon. The query is there if you want it.</span></label>
+              </div>
+              <div class="choice">
+                <input type="radio" name="mode-start" id="mode-start-tech" value="tech">
+                <label for="mode-start-tech"><strong>Yes, show me the SQL</strong><span>The query up front, with the joins, filters and assumptions.</span></label>
+              </div>
+            </div>
+          </fieldset>
+          <div class="step">
+            <h2 class="step__title" id="data-step-title">Which data?</h2>
+            <p class="step__note">Each CSV file becomes a table. You’ll confirm how they join before asking.</p>
+            <div class="start__actions">
+              <button type="button" class="btn btn--primary btn--big" data-action="load-sample">Use the Olist sample</button>
+              <a class="btn btn--quiet btn--big" href="#data" data-action="go-upload">Upload my own CSVs</a>
+            </div>
+          </div>
+          <noscript><p class="help help--error">This prototype needs JavaScript to answer questions.</p></noscript>
+        </div>
+      </div>
+      <dl class="figures-row" aria-label="The Olist sample">
+        <div><dt>tables in the sample, ready to join</dt><dd>9</dd></div>
+        <div><dt>orders, September 2016 to October 2018</dt><dd>99,441</dd></div>
+        <div><dt>items sold by 3,095 sellers</dt><dd>112,650</dd></div>
+        <div><dt>customer reviews, scored 1 to 5</dt><dd>99,224</dd></div>
+      </dl>
+    </section>
+
+    <!-- Your data -->
+    <section class="container page view" id="view-data" data-view="data" aria-labelledby="data-title" hidden>
+      <div class="page__head">
+        <h1 id="data-title">Your data</h1>
+        <p>Add CSV files, check how they join, and review the descriptions. The descriptions are what the model reads to understand your tables, so answers are only as good as they are.</p>
+      </div>
+      <div class="data-grid">
+        <div class="dropzone" id="dropzone">
+          <div>
+            <h2>Add CSV files</h2>
+            <p>Drop them here or choose them. Several at once is fine. Files stay in this browser tab.</p>
+          </div>
+          <div class="dropzone__actions">
+            <span class="filepick">
+              <input type="file" id="csv-input" accept=".csv,text/csv" multiple aria-label="Choose CSV files">
+              <span class="btn btn--quiet" aria-hidden="true">Choose files</span>
+            </span>
+            <button type="button" class="btn btn--quiet" data-action="load-sample">Load the Olist sample</button>
+          </div>
+        </div>
+        <div id="data-body"></div>
+      </div>
+    </section>
+
+    <!-- Ask -->
+    <section class="container page view" id="view-ask" data-view="ask" aria-labelledby="ask-title" hidden>
+      <div class="ask-grid">
+        <div>
+          <div class="sheet ask-box">
+          <h1 id="ask-title">Ask a question</h1>
+          <form class="ask-form" id="ask-form" novalidate>
+            <div class="field">
+              <label for="question">Your question</label>
+              <textarea class="textarea" id="question" name="question" rows="2" maxlength="500" placeholder="For example: which categories sold the most?"></textarea>
+              <p class="help" id="question-help"></p>
+            </div>
+            <div id="attached-image"></div>
+            <div class="ask-form__row">
+              <span class="filepick">
+                <input type="file" id="image-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" aria-label="Attach a chart image">
+                <span class="btn btn--quiet btn--small" aria-hidden="true">Attach a chart image</span>
+              </span>
+              <button type="button" class="link" data-action="sample-image">Use the sample chart</button>
+              <button type="submit" class="btn btn--primary" id="ask-btn">Ask</button>
+            </div>
+          </form>
+
+          <details class="examples" open>
+            <summary>Example questions</summary>
+            <div class="examples__groups" id="examples"></div>
+          </details>
+          </div>
+
+          <div class="answer-area" id="answer" aria-live="polite"></div>
+        </div>
+
+        <aside class="side" aria-label="Tables, documents and limits" id="side"></aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Prototype. Answers are prepared in advance from the Olist Brazilian E-Commerce dataset (Kaggle, CC BY-NC-SA 4.0); no model is called. Cost and time figures are examples.</p>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

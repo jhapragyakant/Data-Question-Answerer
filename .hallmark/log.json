@@ -1,0 +1,50 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "custom",
+  "axes": "dark/grotesk-heavy/chromatic-mint",
+  "hero": "start view: two-sentence head, mint second line, setup panel, figures row",
+  "nav": "top bar, pill view switch and explanation switch",
+  "footer": "one-line prototype note",
+  "imagery": "none",
+  "photos": [],
+  "entry": "prototype/index.html",
+  "fingerprint": "night-console-mint-receipts",
+  "sections": [
+   "start",
+   "your data",
+   "ask"
+  ],
+  "signature": "the answer panel with checks ledger and big cost and time figures",
+  "waived": [
+   "38iii"
+  ],
+  "prompt": "Restyle Data Question Answerer prototype, bolder, references from awwwards-mcp",
+  "date": "2026-12-08",
+  "mode": "build"
+ },
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "almanac",
+  "axes": "mid/grotesk-sans/chromatic-magenta",
+  "hero": "none (app)",
+  "nav": "top bar, two views and explanation switch",
+  "footer": "one-line prototype note",
+  "imagery": "none",
+  "photos": [],
+  "entry": "prototype/index.html",
+  "fingerprint": "answer-sheet-ledger",
+  "sections": [
+   "start",
+   "your data",
+   "ask"
+  ],
+  "signature": "the answer sheet with checks ledger",
+  "waived": [],
+  "prompt": "Data Question Answerer clickable prototype",
+  "date": "2026-12-08",
+  "mode": "build"
+ }
+]
