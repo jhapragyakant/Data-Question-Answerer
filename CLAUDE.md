@@ -29,7 +29,9 @@ Pragya and Claude are building this together, step by step. Follow these rules:
 - **Explain as you go.** This is a learning project. When introducing a concept (prompt
   structure, SQL guardrails, eval harness), say why, in a sentence or two.
 - **Keep the eval honest.** Never tune prompts against the test set's answers in a way that
-  leaks them. Record baseline numbers before changing anything.
+  leaks them. Record baseline numbers before changing anything. The app reads only the database
+  and `db/descriptions.yaml`, never anything in `evals/`, and descriptions give no exact figures
+  that a test asks for.
 - **Secrets stay out of git.** API keys live in `.env` (gitignored). Provide `.env.example`
   with placeholder names only.
 - **Update this file** when the stack, layout, commands, or decisions change.
@@ -112,7 +114,11 @@ downloaded 2026-12-08. The 9 CSVs live in `data/raw/brazilian-ecommerce/` (gitig
 ```
 pip install -r requirements.txt
 python db/build_db.py        # builds data/olist.db from the raw CSVs and checks it
+python evals/check_known_answers.py   # reruns every test answer's SQL on data/olist.db
 ```
+
+The known-answer test set is `evals/known_answers.yaml` (36 questions: 9 aggregation, 8 filter,
+11 join, 8 can't answer). Each has its expected answer and the SQL that produced it.
 
 `build_db.py` checks the row counts and data traps from acceptance.md (L1-L11, L13) and
 refuses to replace the database if any check fails. Re-running it is safe.
@@ -128,3 +134,6 @@ refuses to replace the database if any check fails. Re-running it is safe.
   rejected because a plain SELECT can read local files; Postgres needs a server. Column types
   are written out by hand, not guessed. The dataset's "lenght" typo is fixed to "length" in
   products.product_name_length and products.product_description_length.
+- 2026-12-21: Known-answer test set written to `evals/known_answers.yaml` before building the app,
+  with `evals/check_known_answers.py` to verify it. Exact figures were taken out of
+  `db/descriptions.yaml` (now in plain words) so the model can't copy test answers from it.

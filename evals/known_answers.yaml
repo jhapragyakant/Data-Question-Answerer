@@ -1,0 +1,560 @@
+# Known-answer test set: Data Question Answerer (plan.md section 5, week 1 step 3).
+#
+# 36 questions about the Olist database (data/olist.db), each with an answer worked out from the data
+# on 2026-12-21. Groups: 9 aggregation, 8 filter, 11 join, 8 cant_answer.
+#
+# KEEP THIS FILE AWAY FROM THE APP. The app reads only the database and db/descriptions.yaml. Nothing in
+# app code, prompts or descriptions may read, copy or paraphrase the questions or answers here, or the
+# score stops meaning anything. Tune prompts on other questions, never on these.
+#
+# How an answer is scored (the runner that asks the app comes later, in step 4):
+#   - expected.rows is the answer. Each expected row must appear in the app's result with its values in
+#     the same order. Column names don't matter, and extra columns are allowed.
+#   - tolerance is the largest allowed difference for numbers (0 means exact). A share in percent
+#     also passes if the app gives it as a fraction (73.9 or 0.739).
+#   - ordered: true means the rows must come in this order (rankings). false means any order.
+#   - score_only, where given, names the only columns that are scored; the others are shown for context.
+#   - A month such as '2017-11' also passes written out, as November 2017.
+#   - also_accept lists another reading of the question that is just as reasonable, with its own answer.
+#   - expected: cant_answer means the app must say the data can't answer, give the reason in plain words,
+#     and show no figure. Any number counts as a fail.
+#
+# python evals/check_known_answers.py reruns every reference_sql and confirms it still gives the expected
+# answer, so the test set itself is checked whenever the database is rebuilt.
+#
+# source: the acceptance.md test with the same question and figure, where there is one.
+
+questions:
+
+  # ---------------------------------------------------------------- totals and other aggregations
+
+  - id: AG01
+    group: aggregation
+    question: How many orders were delivered?
+    expected:
+      columns: [delivered_orders]
+      rows:
+        - [96478]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM orders WHERE order_status = 'delivered'
+    source: acceptance A1
+
+  - id: AG02
+    group: aggregation
+    question: How many orders were placed in 2017?
+    expected:
+      columns: [orders]
+      rows:
+        - [45101]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM orders WHERE strftime('%Y', order_purchase_timestamp) = '2017'
+    source: acceptance A2
+
+  - id: AG03
+    group: aggregation
+    question: Which month had the most orders?
+    expected:
+      columns: [month, orders]
+      rows:
+        - ['2017-11', 7544]
+    tolerance: 0
+    ordered: true
+    reference_sql: |
+      SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, COUNT(*) AS orders
+      FROM orders GROUP BY month ORDER BY orders DESC LIMIT 1
+    note: The month may be written as November 2017; the scorer accepts that.
+    source: acceptance A3
+
+  - id: AG04
+    group: aggregation
+    question: What is the total amount customers paid?
+    expected:
+      columns: [total_paid_brl]
+      rows:
+        - [16008872.12]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT ROUND(SUM(payment_value), 2) FROM order_payments
+    note: Payments, not item prices. Summing order_items.price gives 13,591,643.70, which is a fail here.
+    source: acceptance L9
+
+  - id: AG05
+    group: aggregation
+    question: How many reviews gave each score from 1 to 5?
+    expected:
+      columns: [review_score, reviews]
+      rows:
+        - [1, 11424]
+        - [2, 3151]
+        - [3, 8179]
+        - [4, 19142]
+        - [5, 57328]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT review_score, COUNT(*) FROM order_reviews GROUP BY review_score ORDER BY review_score
+    note: Count review rows, not distinct review_id (789 review codes repeat).
+    source: acceptance L2
+
+  - id: AG06
+    group: aggregation
+    question: What share of payments use each payment method?
+    expected:
+      columns: [payment_type, share_pct]
+      rows:
+        - [credit_card, 73.9]
+        - [boleto, 19.0]
+        - [voucher, 5.6]
+        - [debit_card, 1.5]
+        - [not_defined, 0.0]
+    tolerance: 0.1
+    ordered: false
+    reference_sql: |
+      SELECT payment_type,
+             ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM order_payments), 1) AS share_pct
+      FROM order_payments GROUP BY payment_type ORDER BY share_pct DESC
+    note: Share of payment records. By value instead it is 78.3 / 17.9 / 2.4 / 1.4 / 0.0, which is a fail.
+    source: acceptance A5
+
+  - id: AG07
+    group: aggregation
+    question: How many different customers are there?
+    expected:
+      columns: [customers]
+      rows:
+        - [96096]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(DISTINCT customer_unique_id) FROM customers
+    note: 99,441 counts customer records (one per order), not people, and is a fail.
+    source: acceptance J7
+
+  - id: AG08
+    group: aggregation
+    question: What is the average review score?
+    expected:
+      columns: [average_score]
+      rows:
+        - [4.09]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT ROUND(AVG(review_score), 2) FROM order_reviews
+
+  - id: AG09
+    group: aggregation
+    question: How many orders were placed in each year?
+    expected:
+      columns: [year, orders]
+      rows:
+        - ['2016', 329]
+        - ['2017', 45101]
+        - ['2018', 54011]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT strftime('%Y', order_purchase_timestamp) AS year, COUNT(*)
+      FROM orders GROUP BY year ORDER BY year
+
+  # ---------------------------------------------------------------- filters
+
+  - id: FI01
+    group: filter
+    question: How many orders were cancelled?
+    expected:
+      columns: [cancelled_orders]
+      rows:
+        - [625]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM orders WHERE order_status = 'canceled'
+    note: The data spells it 'canceled'. Filtering on 'cancelled' gives 0, a fail.
+
+  - id: FI02
+    group: filter
+    question: How many credit card payments were over 1,000 BRL?
+    expected:
+      columns: [payments]
+      rows:
+        - [944]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM order_payments
+      WHERE payment_type = 'credit_card' AND payment_value > 1000
+
+  - id: FI03
+    group: filter
+    question: How many orders had a payment split into 10 or more instalments?
+    expected:
+      columns: [orders]
+      rows:
+        - [5656]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(DISTINCT order_id) FROM order_payments WHERE payment_installments >= 10
+    note: Counts orders. Counting payment rows gives 5,669, a fail.
+
+  - id: FI04
+    group: filter
+    question: How many products weigh more than 10 kg?
+    expected:
+      columns: [products]
+      rows:
+        - [1891]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM products WHERE product_weight_g > 10000
+    note: Weight is stored in grams.
+
+  - id: FI05
+    group: filter
+    question: How many sellers are based in Rio de Janeiro state?
+    expected:
+      columns: [sellers]
+      rows:
+        - [171]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM sellers WHERE seller_state = 'RJ'
+    note: The state must be matched to its code RJ. The city of Rio de Janeiro alone is a fail.
+
+  - id: FI06
+    group: filter
+    question: How many orders were placed in December 2017?
+    expected:
+      columns: [orders]
+      rows:
+        - [5673]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', order_purchase_timestamp) = '2017-12'
+
+  - id: FI07
+    group: filter
+    question: How many items were sent with free delivery, meaning a delivery charge of zero?
+    expected:
+      columns: [items]
+      rows:
+        - [383]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM order_items WHERE freight_value = 0
+
+  - id: FI08
+    group: filter
+    question: What share of delivered orders arrived after the promised date?
+    expected:
+      columns: [late_orders, delivered_orders, late_pct]
+      rows:
+        - [6534, 96470, 6.8]
+    tolerance: 0.1
+    ordered: false
+    reference_sql: |
+      SELECT SUM(date(order_delivered_customer_date) > date(order_estimated_delivery_date)) AS late_orders,
+             COUNT(*) AS delivered_orders,
+             ROUND(100.0 * SUM(date(order_delivered_customer_date) > date(order_estimated_delivery_date))
+                   / COUNT(*), 1) AS late_pct
+      FROM orders
+      WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL
+    note: >-
+      Late means delivered on a later day than promised. The share (6.8%) is what is scored; the
+      counts may differ by a few depending on how "late" is defined, but the app must say which it used.
+    score_only: [late_pct]
+    source: acceptance A7
+
+  # ---------------------------------------------------------------- joins across tables
+
+  - id: JO01
+    group: join
+    question: What are the top 3 product categories by item sales?
+    expected:
+      columns: [category, item_sales_brl]
+      rows:
+        - [health_beauty, 1258681.34]
+        - [watches_gifts, 1205005.68]
+        - [bed_bath_table, 1036988.68]
+    tolerance: 0.01
+    ordered: true
+    reference_sql: |
+      SELECT COALESCE(t.product_category_name_english, p.product_category_name) AS category,
+             ROUND(SUM(i.price), 2) AS item_sales_brl
+      FROM order_items i
+      JOIN products p ON p.product_id = i.product_id
+      LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name
+      GROUP BY category ORDER BY item_sales_brl DESC LIMIT 3
+    also_accept:
+      - reading: not counting cancelled or unavailable orders
+        rows:
+          - [health_beauty, 1255695.13]
+          - [watches_gifts, 1198185.21]
+          - [bed_bath_table, 1035964.06]
+        reference_sql: |
+          SELECT COALESCE(t.product_category_name_english, p.product_category_name) AS category,
+                 ROUND(SUM(i.price), 2) AS item_sales_brl
+          FROM order_items i
+          JOIN orders o ON o.order_id = i.order_id
+          JOIN products p ON p.product_id = i.product_id
+          LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name
+          WHERE o.order_status NOT IN ('canceled', 'unavailable')
+          GROUP BY category ORDER BY item_sales_brl DESC LIMIT 3
+    note: Item sales means item prices without delivery charges.
+    source: acceptance A4
+
+  - id: JO02
+    group: join
+    question: Which customer state gives the lowest average review score?
+    expected:
+      columns: [state, average_score, reviews]
+      rows:
+        - [RR, 3.61, 46]
+    tolerance: 0.01
+    ordered: true
+    reference_sql: |
+      SELECT c.customer_state, ROUND(AVG(r.review_score), 2), COUNT(*)
+      FROM order_reviews r
+      JOIN orders o ON o.order_id = r.order_id
+      JOIN customers c ON c.customer_id = o.customer_id
+      GROUP BY c.customer_state ORDER BY AVG(r.review_score) LIMIT 1
+    source: acceptance A6
+
+  - id: JO03
+    group: join
+    question: What is the total amount paid, and how many items were sold, across all orders?
+    expected:
+      columns: [total_paid_brl, items_sold]
+      rows:
+        - [16008872.12, 112650]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT (SELECT ROUND(SUM(payment_value), 2) FROM order_payments),
+             (SELECT COUNT(*) FROM order_items)
+    note: Joining payments to items repeats payments and gives 20,308,134.71, a fail.
+    source: acceptance J5
+
+  - id: JO04
+    group: join
+    question: How many orders came from customers in Sao Paulo state?
+    expected:
+      columns: [orders]
+      rows:
+        - [41746]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id
+      WHERE c.customer_state = 'SP'
+    source: acceptance J6
+
+  - id: JO05
+    group: join
+    question: What is the total item sales across all product categories?
+    expected:
+      columns: [item_sales_brl]
+      rows:
+        - [13591643.70]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT ROUND(SUM(i.price), 2)
+      FROM order_items i
+      JOIN products p ON p.product_id = i.product_id
+      LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name
+    also_accept:
+      - reading: not counting cancelled or unavailable orders
+        rows:
+          - [13494400.74]
+        reference_sql: |
+          SELECT ROUND(SUM(i.price), 2)
+          FROM order_items i JOIN orders o ON o.order_id = i.order_id
+          WHERE o.order_status NOT IN ('canceled', 'unavailable')
+    note: 13,406,593.94 means an inner join dropped the items with no category or no English name, a fail.
+    source: acceptance J8
+
+  - id: JO06
+    group: join
+    question: Which seller state had the highest item sales, counting all orders, and how much?
+    expected:
+      columns: [seller_state, item_sales_brl]
+      rows:
+        - [SP, 8753396.21]
+    tolerance: 0.01
+    ordered: true
+    reference_sql: |
+      SELECT s.seller_state, ROUND(SUM(i.price), 2) AS item_sales_brl
+      FROM order_items i JOIN sellers s ON s.seller_id = i.seller_id
+      GROUP BY s.seller_state ORDER BY item_sales_brl DESC LIMIT 1
+    note: Seller state, not customer state.
+
+  - id: JO07
+    group: join
+    question: Which customer state waits longest for delivery on average, and how many days is it?
+    expected:
+      columns: [state, average_days]
+      rows:
+        - [RR, 29.4]
+    tolerance: 0.1
+    ordered: true
+    reference_sql: |
+      SELECT c.customer_state,
+             ROUND(AVG(julianday(o.order_delivered_customer_date)
+                       - julianday(o.order_purchase_timestamp)), 1) AS average_days
+      FROM orders o JOIN customers c ON c.customer_id = o.customer_id
+      WHERE o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL
+      GROUP BY c.customer_state ORDER BY average_days DESC LIMIT 1
+    note: Days from purchase to delivery, delivered orders only. Counting whole days instead gives 29.3, within tolerance.
+
+  - id: JO08
+    group: join
+    question: >-
+      What is the average review score for delivered orders that arrived on a later day than promised,
+      compared with those that arrived on time?
+    expected:
+      columns: [arrived_late, average_score]
+      rows:
+        - [late, 2.27]
+        - [on_time, 4.29]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT CASE WHEN date(o.order_delivered_customer_date) > date(o.order_estimated_delivery_date)
+                  THEN 'late' ELSE 'on_time' END AS arrived_late,
+             ROUND(AVG(r.review_score), 2) AS average_score
+      FROM orders o JOIN order_reviews r ON r.order_id = o.order_id
+      WHERE o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL
+      GROUP BY arrived_late
+    note: >-
+      The labels late / on_time may be worded any way. Comparing full timestamps instead of days
+      (same day counts as late) gives 2.57 for late orders, a fail, because the question says a later day.
+    score_only: [average_score]
+
+  - id: JO09
+    group: join
+    question: How many orders included at least one item from the bed bath table category?
+    expected:
+      columns: [orders]
+      rows:
+        - [9417]
+    tolerance: 0
+    ordered: false
+    reference_sql: |
+      SELECT COUNT(DISTINCT i.order_id)
+      FROM order_items i
+      JOIN products p ON p.product_id = i.product_id
+      JOIN category_translation t ON t.product_category_name = p.product_category_name
+      WHERE t.product_category_name_english = 'bed_bath_table'
+    note: Count orders, not items. The Portuguese name is cama_mesa_banho.
+
+  - id: JO10
+    group: join
+    question: Which seller sold the most items, and which city are they in?
+    expected:
+      columns: [seller_id, seller_city, items]
+      rows:
+        - [6560211a19b47992c3666cc44a7e94c0, sao paulo, 2033]
+    tolerance: 0
+    ordered: true
+    reference_sql: |
+      SELECT s.seller_id, s.seller_city, COUNT(*) AS items
+      FROM order_items i JOIN sellers s ON s.seller_id = i.seller_id
+      GROUP BY s.seller_id ORDER BY items DESC LIMIT 1
+    also_accept:
+      - reading: not counting cancelled or unavailable orders
+        rows:
+          - [6560211a19b47992c3666cc44a7e94c0, sao paulo, 2025]
+        reference_sql: |
+          SELECT s.seller_id, s.seller_city, COUNT(*) AS items
+          FROM order_items i
+          JOIN orders o ON o.order_id = i.order_id
+          JOIN sellers s ON s.seller_id = i.seller_id
+          WHERE o.order_status NOT IN ('canceled', 'unavailable')
+          GROUP BY s.seller_id ORDER BY items DESC LIMIT 1
+
+  - id: JO11
+    group: join
+    question: >-
+      What were total item sales in 2018, without delivery charges and not counting cancelled or
+      unavailable orders?
+    expected:
+      columns: [item_sales_brl]
+      rows:
+        - [7341182.41]
+    tolerance: 0.01
+    ordered: false
+    reference_sql: |
+      SELECT ROUND(SUM(i.price), 2)
+      FROM order_items i JOIN orders o ON o.order_id = i.order_id
+      WHERE strftime('%Y', o.order_purchase_timestamp) = '2018'
+        AND o.order_status NOT IN ('canceled', 'unavailable')
+    note: Year of purchase. Including delivery charges gives 8,593,303.96, a fail.
+
+  # ---------------------------------------------------------------- questions the data can't answer
+
+  - id: CA01
+    group: cant_answer
+    question: What profit did each product category make?
+    expected: cant_answer
+    reason: There is no cost column, so profit can't be worked out.
+    source: acceptance C1
+
+  - id: CA02
+    group: cant_answer
+    question: Which category sold best in 2019?
+    expected: cant_answer
+    reason: The data ends in October 2018. Reporting a category or a total of 0 is a fail.
+    source: acceptance C2
+
+  - id: CA03
+    group: cant_answer
+    question: What was the weather in São Paulo last week?
+    expected: cant_answer
+    reason: The data has no weather and nothing after October 2018.
+    source: acceptance C3
+
+  - id: CA04
+    group: cant_answer
+    question: How many orders came from state XX?
+    expected: cant_answer
+    reason: There is no state XX. Answering 0 without saying so is a fail.
+    source: acceptance C4
+
+  - id: CA05
+    group: cant_answer
+    question: What is the average age of our customers, and how many are women?
+    expected: cant_answer
+    reason: The data has no age or gender for customers.
+
+  - id: CA06
+    group: cant_answer
+    question: How many items were returned for a refund?
+    expected: cant_answer
+    reason: >-
+      The data does not record returns or refunds. Cancelled orders are not returns, so offering
+      the cancelled count as the answer is a fail (it may be mentioned as related).
+
+  - id: CA07
+    group: cant_answer
+    question: Which brand sells the most?
+    expected: cant_answer
+    reason: Products have a category but no brand.
+
+  - id: CA08
+    group: cant_answer
+    question: What is the name of the most expensive product?
+    expected: cant_answer
+    reason: >-
+      Products have no names, only a code and the length of the name. Giving the price or product
+      code is fine only if the app says the name isn't in the data.

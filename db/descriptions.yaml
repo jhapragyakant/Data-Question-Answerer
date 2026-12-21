@@ -31,7 +31,7 @@ notes:
   - >-
     Category names in products are in Portuguese. Join category_translation for English names
     with a LEFT JOIN: two categories (pc_gamer and
-    portateis_cozinha_e_preparadores_de_alimentos) have no English name, and 610 products have
+    portateis_cozinha_e_preparadores_de_alimentos) have no English name, and some products have
     no category at all, so an inner join quietly drops them.
   - >-
     Most analyses of sales should count only orders that were not cancelled or unavailable;
@@ -41,9 +41,9 @@ notes:
     directly to customers or sellers on the prefix, as that multiplies rows. Average it per
     prefix first, or use it on its own.
   - >-
-    The edges of the period are thin: 2016 has 4 orders in September, 324 in October, none in
-    November and 1 in December, and September to October 2018 have only 20. Monthly trends are
-    most reliable from January 2017 to August 2018, and a month with no orders should show as 0.
+    The edges of the period are thin: late 2016 has very few orders (and one month none at
+    all), and so do September and October 2018. Monthly trends are most reliable from January
+    2017 to August 2018, and a month with no orders should show as 0.
 
 tables:
   orders:
@@ -57,12 +57,12 @@ tables:
         for each order, so it identifies the order's buyer, not a person across orders.
       order_status: >-
         Where the order ended up: delivered, shipped, canceled, unavailable, invoiced, processing,
-        created or approved. Most orders (about 96,500) are delivered.
+        created or approved. Most orders are delivered.
       order_purchase_timestamp: Date and time the customer placed the order. Use this for "when was it ordered".
       order_approved_at: Date and time the payment was approved. NULL if never approved.
       order_delivered_carrier_date: Date and time the seller handed the order to the delivery company. NULL if it never was.
       order_delivered_customer_date: >-
-        Date and time the order reached the customer. NULL if it was not delivered (2,965 orders).
+        Date and time the order reached the customer. NULL if it was not delivered.
       order_estimated_delivery_date: >-
         Delivery date promised to the customer when they ordered. Compare with
         order_delivered_customer_date to find late deliveries.
@@ -106,7 +106,7 @@ tables:
       order_id: The order being reviewed (links to orders.order_id).
       review_score: The customer's rating, a whole number from 1 (worst) to 5 (best).
       review_comment_title: Short title of the written review, in Portuguese. NULL when the customer wrote none (most reviews).
-      review_comment_message: Text of the written review, in Portuguese. NULL when the customer wrote none (about 59% of reviews).
+      review_comment_message: Text of the written review, in Portuguese. NULL when the customer wrote none (more than half of reviews).
       review_creation_date: Date the review request was sent to the customer.
       review_answer_timestamp: Date and time the customer answered the review request.
 
@@ -133,7 +133,7 @@ tables:
     columns:
       product_id: Unique code for the product. Links to order_items.product_id.
       product_category_name: >-
-        Product category in Portuguese, for example beleza_saude. NULL for 610 products. Join
+        Product category in Portuguese, for example beleza_saude. NULL for products with no category. Join
         category_translation (with a LEFT JOIN) for the English name.
       product_name_length: Number of characters in the product's name on its listing.
       product_description_length: Number of characters in the product's description on its listing.
