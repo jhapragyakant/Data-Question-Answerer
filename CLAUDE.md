@@ -14,8 +14,8 @@ It builds on the course modules on LLM APIs / LangChain, prompt engineering, and
 
 ## Status
 
-Nothing is built yet. The repo holds only this file and `.gitignore`.
-No stack has been chosen. Anything below marked **(guess)** is a starting suggestion to
+The Olist data loads into SQLite (`db/build_db.py`), with descriptions in `db/descriptions.yaml`.
+The rest of the stack is not chosen yet. Anything below marked **(guess)** is a starting suggestion to
 discuss, not a decision. When a decision is made, replace the guess and record it under
 "Decisions log".
 
@@ -81,7 +81,7 @@ Defence in layers, so no single check is trusted alone:
 ## Proposed stack (all guesses, to be decided together)
 
 - Language: Python 3.11+ **(guess)**
-- Database: SQLite to start, Postgres/DuckDB if needed **(guess)**
+- Database: SQLite, one file at `data/olist.db` (decided 2026-12-21)
 - LLM access: provider SDK directly, or LangChain to match the course **(guess)**
 - SQL validation: `sqlglot` **(guess)**
 - UI: Streamlit for a quick live demo **(guess)**
@@ -103,13 +103,19 @@ README.md
 
 ## Dataset
 
-Not chosen yet. Criteria: from data.gov.in (or similar real public source), at least two
-related tables so joins are meaningful, numeric columns for totals, and categorical columns
-for filters. Record the source URL, licence, and download date here once picked.
+Olist "Brazilian E-Commerce Public Dataset" from Kaggle
+(https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), licence CC BY-NC-SA 4.0,
+downloaded 2026-12-08. The 9 CSVs live in `data/raw/brazilian-ecommerce/` (gitignored).
 
 ## Commands
 
-None yet. Add setup, run, test, and eval commands here as they are created.
+```
+pip install -r requirements.txt
+python db/build_db.py        # builds data/olist.db from the raw CSVs and checks it
+```
+
+`build_db.py` checks the row counts and data traps from acceptance.md (L1-L11, L13) and
+refuses to replace the database if any check fails. Re-running it is safe.
 
 ## Decisions log
 
@@ -118,3 +124,7 @@ None yet. Add setup, run, test, and eval commands here as they are created.
   descriptions file, with nothing dataset-specific in the pipeline code. It is built and
   evaluated on one chosen dataset (known answers, hand-written descriptions, real joins).
   Stretch: "upload your own CSV", with LLM-drafted descriptions that the user reviews.
+- 2026-12-21: Database is SQLite (built in to Python, one file, opens read-only). DuckDB was
+  rejected because a plain SELECT can read local files; Postgres needs a server. Column types
+  are written out by hand, not guessed. The dataset's "lenght" typo is fixed to "length" in
+  products.product_name_length and products.product_description_length.
