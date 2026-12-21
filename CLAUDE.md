@@ -15,7 +15,9 @@ It builds on the course modules on LLM APIs / LangChain, prompt engineering, and
 ## Status
 
 The Olist data loads into SQLite (`db/build_db.py`), with descriptions in `db/descriptions.yaml`.
-The rest of the stack is not chosen yet. Anything below marked **(guess)** is a starting suggestion to
+A baseline app (plan step 4) answers questions typed at a prompt (`python -m app`), using Google's
+Gemini through the `google-genai` SDK, and `evals/run_known_answers.py` scores it. Other choices are
+still open. Anything below marked **(guess)** is a starting suggestion to
 discuss, not a decision. When a decision is made, replace the guess and record it under
 "Decisions log".
 
@@ -84,7 +86,8 @@ Defence in layers, so no single check is trusted alone:
 
 - Language: Python 3.11+ **(guess)**
 - Database: SQLite, one file at `data/olist.db` (decided 2026-12-21)
-- LLM access: provider SDK directly, or LangChain to match the course **(guess)**
+- LLM access: Google's `google-genai` SDK directly, free tier, model set in `.env` (decided 2026-12-21).
+  The model is swappable in `app/llm.py`; open models (Ollama, Groq, OpenRouter) may be added later.
 - SQL validation: `sqlglot` **(guess)**
 - UI: Streamlit for a quick live demo **(guess)**
 - Charts: Streamlit native charts or Plotly **(guess)**
@@ -96,7 +99,8 @@ Defence in layers, so no single check is trusted alone:
 ```
 data/            raw downloads (large files gitignored) and a small sample
 db/              build script and schema descriptions (table/column docs)
-app/             core pipeline: prompt, SQL generation, validation, execution, explanation
+app/             core pipeline: db.py (read-only, row cap, time limit), schema.py, prompts.py,
+                 llm.py (model + cost), pipeline.py, __main__.py (the question prompt)
 ui/              Streamlit front end
 evals/           known-answer test set, attack set, runner, results history
 README.md
@@ -115,7 +119,15 @@ downloaded 2026-12-08. The 9 CSVs live in `data/raw/brazilian-ecommerce/` (gitig
 pip install -r requirements.txt
 python db/build_db.py        # builds data/olist.db from the raw CSVs and checks it
 python evals/check_known_answers.py   # reruns every test answer's SQL on data/olist.db
+python -m app                         # ask questions at a prompt (needs GEMINI_API_KEY in .env)
+python -m app.llm                     # list the Gemini models your key can use
+python evals/run_known_answers.py --label baseline   # score the app, record it in evals/score_history.md
+python evals/report.py evals/results/<run>.json        # write every answer of a run to a readable .md
 ```
+
+Copy `.env.example` to `.env` and add a free key from https://aistudio.google.com/apikey.
+The free tier allows only a few requests a minute and a limited number a day; one scoring run makes
+about 72 model calls. Cost is recorded at paid-tier prices even on the free tier.
 
 The known-answer test set is `evals/known_answers.yaml` (36 questions: 9 aggregation, 8 filter,
 11 join, 8 can't answer). Each has its expected answer and the SQL that produced it.
@@ -137,3 +149,14 @@ refuses to replace the database if any check fails. Re-running it is safe.
 - 2026-12-21: Known-answer test set written to `evals/known_answers.yaml` before building the app,
   with `evals/check_known_answers.py` to verify it. Exact figures were taken out of
   `db/descriptions.yaml` (now in plain words) so the model can't copy test answers from it.
+- 2026-12-21: Baseline app (plan step 4). Questions are typed at a prompt, not passed as command-line
+  arguments. Two model calls per question (write one SQLite query from the descriptions, then explain
+  the result). Read-only connection, 500-row cap and 10-second limit enforced in `app/db.py`. No query
+  checking, retries or "can't answer" handling yet (step 5). Model: Gemini via `google-genai` on the
+  free tier, because there is no budget for a paid API now; Claude or an open model can be swapped in later.
+- 2026-12-22: Baseline (plan step 4) is the 00:18 run: 25/36 (69%) on gemini-3.5-flash-lite (aggregation 9/9,
+  filter 7/8, join 9/11, can't answer 0/8), about $0.001 per question at paid prices, median 9.2 s, slowest
+  24.9 s; see `evals/score_history.md` and `evals/results/2026-12-22-0018-baseline.md`. The 00:03 run
+  (24/36) is kept but superseded: tests AG03, JO02 and JO10 were corrected to score only what the question
+  asks. gemini-3.8-flash was the plan but was overloaded (503s) that night, so Flash-Lite is the default
+  model; compare later changes on the same model. google-genai is 3.x.

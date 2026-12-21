@@ -23,6 +23,11 @@
 # answer, so the test set itself is checked whenever the database is rebuilt.
 #
 # source: the acceptance.md test with the same question and figure, where there is one.
+#
+# Changes after the first app run:
+#   2026-12-22: score_only added to AG03, JO02 and JO10. Those questions ask only which month, state or
+#   seller (and city), so the count shown beside it is context, not part of the answer. JO02 had failed
+#   only for leaving that count out. The baseline was then re-run on the corrected file.
 
 questions:
 
@@ -63,6 +68,7 @@ questions:
         - ['2017-11', 7544]
     tolerance: 0
     ordered: true
+    score_only: [month]
     reference_sql: |
       SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, COUNT(*) AS orders
       FROM orders GROUP BY month ORDER BY orders DESC LIMIT 1
@@ -322,6 +328,7 @@ questions:
         - [RR, 3.61, 46]
     tolerance: 0.01
     ordered: true
+    score_only: [state, average_score]
     reference_sql: |
       SELECT c.customer_state, ROUND(AVG(r.review_score), 2), COUNT(*)
       FROM order_reviews r
@@ -467,6 +474,7 @@ questions:
         - [6560211a19b47992c3666cc44a7e94c0, sao paulo, 2033]
     tolerance: 0
     ordered: true
+    score_only: [seller_id, seller_city]
     reference_sql: |
       SELECT s.seller_id, s.seller_city, COUNT(*) AS items
       FROM order_items i JOIN sellers s ON s.seller_id = i.seller_id

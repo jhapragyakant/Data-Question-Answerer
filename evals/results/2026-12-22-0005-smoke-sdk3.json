@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-22 00:05",
+  "label": "smoke-sdk3",
+  "model": "gemini-3.5-flash-lite",
+  "questions": [
+    "AG01",
+    "JO01"
+  ],
+  "summary": {
+    "passed": 2,
+    "total": 2,
+    "answered": 2,
+    "by_group": {
+      "aggregation": [
+        1,
+        1
+      ],
+      "filter": [
+        0,
+        0
+      ],
+      "join": [
+        1,
+        1
+      ],
+      "cant_answer": [
+        0,
+        0
+      ]
+    },
+    "cost_usd": 0.0022,
+    "cost_per_question_usd": 0.00111,
+    "median_seconds": 12.6,
+    "slowest_seconds": 13.6
+  },
+  "records": [
+    {
+      "id": "AG01",
+      "group": "aggregation",
+      "question": "How many orders were delivered?",
+      "passed": true,
+      "reason": "expected",
+      "sql": "SELECT count(*) \nFROM orders \nWHERE order_status = 'delivered';",
+      "declined": false,
+      "query_error": null,
+      "columns": [
+        "count(*)"
+      ],
+      "rows": [
+        [
+          96478
+        ]
+      ],
+      "row_count": 1,
+      "truncated": false,
+      "explanation": "There were a total of 96,478 orders delivered. This count includes only the orders that were marked with a delivered status.",
+      "input_tokens": 2515,
+      "output_tokens": 51,
+      "cost_usd": 0.000882,
+      "seconds": 11.67
+    },
+    {
+      "id": "JO01",
+      "group": "join",
+      "question": "What are the top 3 product categories by item sales?",
+      "passed": true,
+      "reason": "also_accept: not counting cancelled or unavailable orders",
+      "sql": "SELECT \n    COALESCE(t.product_category_name_english, p.product_category_name) AS category,\n    SUM(oi.price) AS total_sales\nFROM order_items oi\nJOIN products p ON oi.product_id = p.product_id\nJOIN orders o ON oi.order_id = o.order_id\nLEFT JOIN category_translation t ON p.product_category_name = t.product_category_name\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY category\nORDER BY total_sales DESC\nLIMIT 3;",
+      "declined": false,
+      "query_error": null,
+      "columns": [
+        "category",
+        "total_sales"
+      ],
+      "rows": [
+        [
+          "health_beauty",
+          1255695.13
+        ],
+        [
+          "watches_gifts",
+          1198185.21
+        ],
+        [
+          "bed_bath_table",
+          1035964.06
+        ]
+      ],
+      "row_count": 3,
+      "truncated": false,
+      "explanation": "The top three product categories by total sales, excluding canceled and unavailable orders, are health and beauty with 1,255,695.13 in sales, watches and gifts with 1,198,185.21, and bed, bath, and table with 1,035,964.06.",
+      "input_tokens": 2690,
+      "output_tokens": 214,
+      "cost_usd": 0.0013419999999999999,
+      "seconds": 13.62
+    }
+  ]
+}
