@@ -4,21 +4,22 @@
   --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(70% 0.19 25); --color-success: oklch(86% 0.17 160);
+  --color-error: #E5674F; --color-success: #ECD06F;
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
   color-scheme: dark;
-  /* ground: blue-black night in three steps; panels lifted one step */
-  --color-paper: oklch(14% 0.022 268); --color-paper-2: oklch(19% 0.024 268); --color-paper-3: oklch(24% 0.026 268);
-  --color-sheet: oklch(17.5% 0.024 268); --color-code: oklch(11% 0.02 268);
-  --color-ink: oklch(98% 0.004 268); --color-ink-2: oklch(88% 0.01 268); --color-muted: oklch(72% 0.016 268);
-  --color-rule: oklch(29% 0.022 268); --color-rule-2: oklch(42% 0.024 268);
-  /* one signal mint for the primary action, passing checks and the data; coral only for stopped or blocked */
-  --color-accent: oklch(87% 0.17 162); --color-accent-2: oklch(80% 0.17 162); --color-accent-ink: oklch(17% 0.04 168); --color-focus: oklch(87% 0.17 162);
-  --color-hot: oklch(70% 0.19 25);
+  /* Persepolis Reimagined palette (Awwwards): bronze #987654, brick red #D14836, gold #ECD06F */
+  /* ground: warm stone-black in three steps, tinted toward the bronze; panels lifted one step */
+  --color-paper: #0F0A06; --color-paper-2: #1B150F; --color-paper-3: #282019;
+  --color-sheet: #16100B; --color-code: #080503;
+  --color-ink: #F9F2EB; --color-ink-2: #E1D5CA; --color-muted: #BBA794;
+  --color-rule: #352C23; --color-rule-2: #987654;
+  /* gold for the primary action, passing checks and the data; brick red only for stopped or blocked */
+  --color-accent: #ECD06F; --color-accent-2: #DCBB50; --color-accent-ink: #221202; --color-focus: #ECD06F;
+  --color-hot: #D14836;
   --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;
-  --radius-card: 18px; --radius-input: 12px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px; --shadow-card: 0 30px 60px -30px oklch(5% 0.02 268 / 0.8);
+  --radius-card: 18px; --radius-input: 12px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px; --shadow-card: 0 30px 60px -30px oklch(5% 0.02 65 / 0.8);
   --tracking-display: -0.035em; --display-weight: 800;
 }
