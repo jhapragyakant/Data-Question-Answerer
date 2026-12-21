@@ -259,7 +259,7 @@ tbody th.code { font-weight: 500; }
 
 .ledger td:first-child { width: 40%; }
 .ledger .pass { color: var(--color-success); font-weight: 600; }
-.ledger .stop { color: var(--color-hot); font-weight: 600; }
+.ledger .stop { color: var(--color-error); font-weight: 600; }
 .ledger .skip { color: var(--color-muted); }
 
 .followups { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
