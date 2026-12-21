@@ -1,0 +1,172 @@
+# Plain-language descriptions of the Olist database (data/olist.db).
+# The model reads these to understand the data, so answer quality depends on them.
+# build_db.py checks that every table and column has one (acceptance test L13).
+#
+# Source: Olist, "Brazilian E-Commerce Public Dataset by Olist" on Kaggle, licence CC BY-NC-SA 4.0.
+# Real, anonymised orders from the Olist marketplace in Brazil, September 2016 to October 2018.
+
+dataset:
+  name: Olist Brazilian e-commerce
+  description: >-
+    About 100,000 anonymised orders placed on Olist, a Brazilian online marketplace that connects
+    small shops (sellers) to customers, from September 2016 to October 2018. Covers what was
+    ordered, who sold it, how it was paid for, how it was delivered and how the customer rated it.
+  currency: Brazilian real (BRL). Every money column is in BRL.
+  dates: >-
+    All dates and times are text in the form YYYY-MM-DD HH:MM:SS (Brazil local time), so SQLite
+    date functions such as strftime('%Y-%m', ...) work on them directly. A missing date is NULL.
+
+notes:
+  - >-
+    customer_id is created fresh for every order, so it is one per order, not one per person.
+    To count real people, count DISTINCT customers.customer_unique_id.
+  - >-
+    An order can have several items and several payments. Joining order_items and order_payments
+    in one query repeats every payment once per item and inflates totals. Total each table
+    separately (for example in subqueries) and then combine.
+  - >-
+    Sales value means order_items.price (product price) and, if wanted, freight_value (delivery
+    charge). The amount customers actually paid, including instalment interest and vouchers, is
+    order_payments.payment_value. The two totals differ.
+  - >-
+    Category names in products are in Portuguese. Join category_translation for English names
+    with a LEFT JOIN: two categories (pc_gamer and
+    portateis_cozinha_e_preparadores_de_alimentos) have no English name, and some products have
+    no category at all, so an inner join quietly drops them.
+  - >-
+    Most analyses of sales should count only orders that were not cancelled or unavailable;
+    say which statuses were included.
+  - >-
+    geolocation has many rows per postcode prefix (one per sampled address). Never join it
+    directly to customers or sellers on the prefix, as that multiplies rows. Average it per
+    prefix first, or use it on its own.
+  - >-
+    The edges of the period are thin: late 2016 has very few orders (and one month none at
+    all), and so do September and October 2018. Monthly trends are most reliable from January
+    2017 to August 2018, and a month with no orders should show as 0.
+
+tables:
+  orders:
+    description: >-
+      One row per order placed by a customer, with its status and the key dates of its journey
+      from purchase to delivery. The central table: most questions start here.
+    columns:
+      order_id: Unique code for the order. Links to order_items, order_payments and order_reviews.
+      customer_id: >-
+        The customer record for this order (links to customers.customer_id). A new one is made
+        for each order, so it identifies the order's buyer, not a person across orders.
+      order_status: >-
+        Where the order ended up: delivered, shipped, canceled, unavailable, invoiced, processing,
+        created or approved. Most orders are delivered.
+      order_purchase_timestamp: Date and time the customer placed the order. Use this for "when was it ordered".
+      order_approved_at: Date and time the payment was approved. NULL if never approved.
+      order_delivered_carrier_date: Date and time the seller handed the order to the delivery company. NULL if it never was.
+      order_delivered_customer_date: >-
+        Date and time the order reached the customer. NULL if it was not delivered.
+      order_estimated_delivery_date: >-
+        Delivery date promised to the customer when they ordered. Compare with
+        order_delivered_customer_date to find late deliveries.
+
+  order_items:
+    description: >-
+      One row per item in an order. An order with three items has three rows. Holds the price
+      and delivery charge of each item and which seller sent it.
+    columns:
+      order_id: The order this item belongs to (links to orders.order_id).
+      order_item_id: >-
+        The item's position within its order: 1 for the first item, 2 for the second, and so on.
+        The highest number in an order is how many items it had.
+      product_id: The product bought (links to products.product_id).
+      seller_id: The seller who sold and sent this item (links to sellers.seller_id).
+      shipping_limit_date: Deadline for the seller to hand the item to the delivery company.
+      price: Price of this one item in BRL, without the delivery charge.
+      freight_value: Delivery charge for this item in BRL. When an order has several items, the order's delivery charge is split across them.
+
+  order_payments:
+    description: >-
+      One row per payment made towards an order. Most orders have one payment, but a customer can
+      split an order across several, for example a card plus vouchers.
+    columns:
+      order_id: The order being paid for (links to orders.order_id).
+      payment_sequential: The payment's number within its order, 1 for the first payment, 2 for the second, and so on.
+      payment_type: >-
+        How the customer paid: credit_card, boleto (a Brazilian bank payment slip paid at a bank
+        or online), voucher, debit_card, or not_defined.
+      payment_installments: Number of monthly instalments the customer chose for this payment (1 means paid at once).
+      payment_value: Amount of this payment in BRL.
+
+  order_reviews:
+    description: >-
+      Satisfaction reviews customers gave after their order arrived or was due, one row per
+      review. Most orders have exactly one review; a few have none or more than one.
+    columns:
+      review_id: >-
+        Code for the review. Not unique: the same review code can appear on more than one order,
+        so count rows, not distinct review codes, when counting reviews.
+      order_id: The order being reviewed (links to orders.order_id).
+      review_score: The customer's rating, a whole number from 1 (worst) to 5 (best).
+      review_comment_title: Short title of the written review, in Portuguese. NULL when the customer wrote none (most reviews).
+      review_comment_message: Text of the written review, in Portuguese. NULL when the customer wrote none (more than half of reviews).
+      review_creation_date: Date the review request was sent to the customer.
+      review_answer_timestamp: Date and time the customer answered the review request.
+
+  customers:
+    description: >-
+      One row per order's customer record, with where the customer lives. Because a new
+      customer_id is made for each order, a person who ordered twice appears twice here with the
+      same customer_unique_id.
+    columns:
+      customer_id: Code for the customer on one order (links to orders.customer_id).
+      customer_unique_id: >-
+        Code for the actual person, the same across all their orders. Count DISTINCT values of
+        this to count customers.
+      customer_zip_code_prefix: >-
+        First five digits of the customer's Brazilian postcode (CEP), stored as text so leading
+        zeros are kept, for example 01151.
+      customer_city: Customer's city, in lower case and without accents, for example sao paulo.
+      customer_state: Customer's Brazilian state as a two-letter code, for example SP for São Paulo or RJ for Rio de Janeiro.
+
+  products:
+    description: >-
+      One row per product sold on Olist, with its category, listing details and package size.
+      Product names are not included.
+    columns:
+      product_id: Unique code for the product. Links to order_items.product_id.
+      product_category_name: >-
+        Product category in Portuguese, for example beleza_saude. NULL for products with no category. Join
+        category_translation (with a LEFT JOIN) for the English name.
+      product_name_length: Number of characters in the product's name on its listing.
+      product_description_length: Number of characters in the product's description on its listing.
+      product_photos_qty: Number of photos on the product's listing.
+      product_weight_g: Weight of the packaged product in grams.
+      product_length_cm: Length of the package in centimetres.
+      product_height_cm: Height of the package in centimetres.
+      product_width_cm: Width of the package in centimetres.
+
+  sellers:
+    description: One row per seller (shop) on Olist, with where it is based.
+    columns:
+      seller_id: Unique code for the seller. Links to order_items.seller_id.
+      seller_zip_code_prefix: First five digits of the seller's postcode, stored as text so leading zeros are kept.
+      seller_city: Seller's city, mostly in lower case and without accents.
+      seller_state: Seller's Brazilian state as a two-letter code, for example SP.
+
+  category_translation:
+    description: >-
+      English name for each Portuguese product category. Use it to show or filter categories in
+      English. Two categories used in products are missing here.
+    columns:
+      product_category_name: Category name in Portuguese, as used in products.product_category_name.
+      product_category_name_english: The same category in English, for example health_beauty.
+
+  geolocation:
+    description: >-
+      Map coordinates for Brazilian postcode prefixes, with many sampled addresses (rows) per
+      prefix. Use it to place customers or sellers on a map or to measure distances, after
+      averaging the coordinates per prefix.
+    columns:
+      geolocation_zip_code_prefix: First five digits of the postcode, stored as text. Matches customer_zip_code_prefix and seller_zip_code_prefix.
+      geolocation_lat: Latitude of one address with this prefix, in decimal degrees.
+      geolocation_lng: Longitude of one address with this prefix, in decimal degrees.
+      geolocation_city: City name. Written inconsistently, sometimes with accents (são paulo) and sometimes without (sao paulo).
+      geolocation_state: Brazilian state as a two-letter code, for example SP.
